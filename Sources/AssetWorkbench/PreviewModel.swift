@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 @MainActor
 @Observable
@@ -77,6 +78,9 @@ final class PreviewModel {
 
     private func complete(_ result: State, asset: UUID, operation: UUID) {
         guard owns(asset: asset, operation: operation) else { return }
+        let signposter = PreviewInstrumentation.signposter
+        let interval = signposter.beginInterval("Publish Preview State", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Publish Preview State", interval) }
         state = result
         operationID = nil
         task = nil

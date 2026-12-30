@@ -9,6 +9,7 @@ A small native macOS interoperability lab: browse a fictional media catalog in a
 - Selection follows the asset UUID rather than a transient row index. Sorting and filtering never silently select a different item; a filtered-out selection returns when the filter is cleared.
 - Changing rows reloads the table only when necessary; programmatic selection is guarded against delegate feedback, and the binding callback is refreshed on every update.
 - An explicit Generate demo preview action encodes a tiny abstract silent clip and extracts a real thumbnail, with phase progress, cancellation, retry, and stale-result protection.
+- Static OSSignposter intervals for the real preview pipeline, encoding, thumbnail extraction and accepted main-actor state publication.
 - Native table keyboard navigation, an explicit clear-selection control and labeled cells are designed for accessibility. Interactive VoiceOver validation is pending.
 
 ## Run locally
@@ -36,8 +37,25 @@ Try selecting an asset, changing the sort menu, filtering it out, and clearing t
 
 The catalog has five fixed illustrative rows, not imported media. Generated frames are unrelated to the fictional metadata. No file chooser, media player, network, persistent preferences, or media access permissions are implemented.
 
+## Performance measurement
+
+The optional synthetic benchmark runs the same real AVFoundation pipeline as
+the UI, without opening a window. Use a separate filtered test invocation:
+
+```sh
+ASSET_WORKBENCH_BENCHMARK=1 swift test --jobs 2 --filter PreviewBenchmarkTests
+```
+
+One warmup and five timed fixed-workload samples, measured with ContinuousClock.
+The measured median was **63.915 ms** on Apple M4 Pro / macOS 27.3 in Debug
+(one local run; no before/after optimization claim). Raw results, methodology
+and measurement limitations are in [Performance.md](Performance.md).
+
+The static signposts are suitable for a future Instruments signpost timeline.
+No Instruments trace was recorded for this change.
+
 ## Verification
 
-On macOS 27.3 arm64, Apple Swift 6.4, SwiftPM built the executable and ran **8 Swift Testing tests successfully**. These include real offline AVFoundation encoding and thumbnail extraction, cancellation cleanup, controlled stale-completion tests, and real instantiated `NSTableView` selection/delegate events (no window opened), not just a simulated mapping function. See [Verification.md](Verification.md) for exact coverage and limitations.
+On macOS 27.3 arm64, Apple Swift 6.4, SwiftPM built the executable and ran **8 correctness tests successfully** (plus the opt-in benchmark, skipped by default and executed separately). These include real offline AVFoundation encoding and thumbnail extraction, cancellation cleanup, controlled stale-completion tests, and real instantiated `NSTableView` selection/delegate events (no window opened), not just a simulated mapping function. See [Verification.md](Verification.md) for exact coverage and limitations.
 
 Vladislav Tugolukov — AI-assisted portfolio lab, with local build and test verification. Not a shipped or signed app.

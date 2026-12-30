@@ -2,6 +2,11 @@ import AVFoundation
 import CoreGraphics
 import CoreVideo
 import Foundation
+import os
+
+enum PreviewInstrumentation {
+    static let signposter = OSSignposter(subsystem: "com.surfahub.AssetWorkbench", category: "Preview")
+}
 
 enum PreviewStage: String, Sendable {
     case writing = "Generating silent demo clip"
@@ -46,6 +51,9 @@ actor SyntheticPreviewGenerator: PreviewGenerating {
         guard !busy else { throw PreviewFailure.busy }
         busy = true
         defer { busy = false }
+        let signposter = PreviewInstrumentation.signposter
+        let interval = signposter.beginInterval("Preview Pipeline", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Preview Pipeline", interval) }
         let folder = tempRoot.appendingPathComponent("AssetWorkbench-\(UUID())", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         defer {
@@ -60,6 +68,13 @@ actor SyntheticPreviewGenerator: PreviewGenerating {
 
         await progress(.extracting)
         try Task.checkCancellation()
+        return try await extractThumbnail(from: url)
+    }
+
+    private func extractThumbnail(from url: URL) async throws -> DemoPreview {
+        let signposter = PreviewInstrumentation.signposter
+        let interval = signposter.beginInterval("Extract Thumbnail", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Extract Thumbnail", interval) }
         let asset = AVURLAsset(url: url)
         let audioTrackCount = try await asset.loadTracks(withMediaType: .audio).count
         guard audioTrackCount == 0 else { throw PreviewFailure.unexpectedAudio }
@@ -74,6 +89,9 @@ actor SyntheticPreviewGenerator: PreviewGenerating {
 
     // macOS 14-compatible writer input; asynchronous finishing and image extraction.
     private func writeClip(to url: URL) async throws {
+        let signposter = PreviewInstrumentation.signposter
+        let interval = signposter.beginInterval("Encode Synthetic Clip", id: signposter.makeSignpostID())
+        defer { signposter.endInterval("Encode Synthetic Clip", interval) }
         let width = 320, height = 180
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [

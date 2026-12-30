@@ -4,3 +4,5 @@
 
 .build-test.log
 .build-preview*.log
+
+.build-benchmark*.log
