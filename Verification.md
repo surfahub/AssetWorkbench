@@ -4,7 +4,7 @@ Run on December 30, 2026, macOS 27.3 arm64; Apple Swift 6.4 (swiftlang-6.4.0.34.
 
 Command: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer nice -n 12 swift test --jobs 2`.
 
-Final build succeeded and Swift Testing reported **4 tests in 1 suite passed**. (The XCTest compatibility summary lists 0 tests; the suite is Swift Testing.)
+Final build succeeded and Swift Testing reported **8 tests in 2 suites passed**. (The XCTest compatibility summary lists 0 tests; the suite is Swift Testing.)
 
 | Test | Evidence |
 |---|---|
@@ -12,5 +12,9 @@ Final build succeeded and Swift Testing reported **4 tests in 1 suite passed**. 
 | tableReloadPreservesUUIDWithoutFeedback | Actual native table restores row by UUID across reordered/filtered data; no selection callbacks from updates; detach removes delegate/data source. |
 | nativeSelectionMapsToIDAndDeduplicates | Native table selection and deselection deliver delegate events automatically; duplicate delegate delivery does not emit twice; latest callback receives events. |
 | nativeRowsExposeMetadata | Actual AppKit cell text and accessibility label; invalid row rejected. |
+| realSilentClipAndThumbnailAreGeneratedAndCleaned | Actual generated H.264 file decoded by AVFoundation, 160 × 90 image at 0.5 s, zero audio tracks, both progress stages, empty owned temporary root after success. |
+| realCancellationRemovesOwnedTemporaryDirectory | Cancellation while paused before writing, in actual generator; owned directory removed. |
+| selectionABARejectsLateSuccessProgressAndFailure | Controlled non-cooperative completions, same asset A on final request, late progress/success/error cannot overwrite new result. |
+| cancelAndDeselectRejectLateCompletion | Cancel and deselect invalidate ownership despite fake's late success/error. |
 
-The macOS executable compiled. Tests instantiate native views on the main actor without a window. No foreground launch, screenshot capture, manual keyboard/VoiceOver exercise, archive, code signing, or distribution validation was performed. The UI appearance and full SwiftUI-to-AppKit interaction remain manual checks. All metadata is synthetic.
+The macOS executable compiled. Tests instantiate native views on the main actor without a window. No foreground launch, screenshot capture, manual keyboard/VoiceOver exercise, archive, code signing, or distribution validation was performed. The UI appearance and full SwiftUI-to-AppKit interaction remain manual checks. All metadata and video frames are synthetic. No media was read from user files; no audio was played. In-flight framework cancellation after frames are written and cleanup on process termination have not been verified; the tested cancellation is before encoding. The three-second timeout bounds frame readiness, not AVFoundation finish/extraction.

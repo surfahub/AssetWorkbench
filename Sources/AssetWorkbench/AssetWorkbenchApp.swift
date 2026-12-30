@@ -13,6 +13,7 @@ struct AssetWorkbenchApp: App {
 
 struct Workbench: View {
     @State private var catalog = Catalog(assets: Asset.examples, selectedID: Asset.examples.first?.id)
+    @State private var preview = PreviewModel()
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 16) {
@@ -60,28 +61,33 @@ struct Workbench: View {
             }
         }
         .background(.background)
+        .onChange(of: catalog.selected?.id, initial: true) { _, id in preview.select(id) }
+        .onDisappear { preview.select(nil) }
     }
 
     @ViewBuilder private var inspector: some View {
         if let asset = catalog.selected {
-            VStack(alignment: .leading, spacing: 18) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.11, green: 0.16, blue: 0.19))
-                    Image(systemName: asset.kind.symbol).font(.system(size: 52, weight: .light)).foregroundStyle(.mint)
-                }
-                .frame(height: 148)
-                .accessibilityHidden(true)
-                Text("METADATA INSPECTOR").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
-                Text(asset.name).font(.title.bold())
-                Divider()
-                LabeledContent("Media type", value: asset.kind.rawValue)
-                LabeledContent("Specification", value: asset.spec)
-                LabeledContent("Estimated size", value: "\(asset.sizeMB) MB")
-                LabeledContent("Collection", value: asset.collection)
-                Divider()
-                Text("Illustrative metadata only. No local media is loaded or played.").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-            }.padding(24)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12).fill(Color(red: 0.11, green: 0.16, blue: 0.19))
+                        Image(systemName: asset.kind.symbol).font(.system(size: 52, weight: .light)).foregroundStyle(.mint)
+                    }
+                    .frame(height: 148)
+                    .accessibilityHidden(true)
+                    Text("METADATA INSPECTOR").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+                    Text(asset.name).font(.title.bold())
+                    Divider()
+                    LabeledContent("Media type", value: asset.kind.rawValue)
+                    LabeledContent("Specification", value: asset.spec)
+                    LabeledContent("Estimated size", value: "\(asset.sizeMB) MB")
+                    LabeledContent("Collection", value: asset.collection)
+                    Divider()
+                    Text("Illustrative metadata only. No personal media is loaded or played.").font(.caption).foregroundStyle(.secondary)
+                    if asset.kind == .video { previewPanel(asset) }
+                    Spacer()
+                }.padding(24)
+            }
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "sidebar.right").font(.largeTitle).foregroundStyle(.secondary)
@@ -89,6 +95,32 @@ struct Workbench: View {
                 Text(catalog.selectedID == nil ? "Choose a row to inspect its metadata." : "Your selection is hidden by the filter.").foregroundStyle(.secondary)
                 Spacer()
             }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private func previewPanel(_ asset: Asset) -> some View {
+        Text("DEMO PREVIEW").font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+        Text("An abstract generated clip, unrelated to this fictional record.").font(.caption).foregroundStyle(.secondary)
+        let state = preview.selectedID == asset.id ? preview.state : .idle
+        switch state {
+        case .running(let stage):
+            ProgressView(stage.rawValue)
+            Button("Cancel") { preview.cancel() }
+        case .ready(let result):
+            Image(result.image, scale: 1, label: Text("Abstract generated thumbnail"))
+                .resizable().aspectRatio(contentMode: .fit)
+                .frame(maxWidth: 260)
+            Text("Thumbnail: \(result.image.width) × \(result.image.height) · Silent")
+                .font(.caption.monospacedDigit())
+            Button("Generate again") { preview.generate(for: asset.id) }
+        case .failed(let message):
+            Text(message).foregroundStyle(.secondary)
+            Button("Retry demo preview") { preview.generate(for: asset.id) }
+        case .cancelled:
+            Text("Cancelled").foregroundStyle(.secondary)
+            Button("Generate demo preview") { preview.generate(for: asset.id) }
+        case .idle:
+            Button("Generate demo preview") { preview.generate(for: asset.id) }
         }
     }
 }
